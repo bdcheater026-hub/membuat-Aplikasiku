@@ -1,0 +1,22 @@
+# =====================================================================
+# rules.keep (R8 Keep Rules)
+# Saat build Release, R8 mengecilkan & mengacak nama class (obfuscation).
+# Aturan ini menjaga class @Serializable kotlinx.serialization agar
+# proses parsing JSON dari Cloudflare Workers tetap jalan normal.
+# =====================================================================
+-keepattributes *Annotation*, InnerClasses
+-dontnote kotlinx.serialization.AnnotationsKt
+
+-keepclassmembers class kotlinx.serialization.json.** {
+    *** Companion;
+}
+-keepclasseswithmembers class kotlinx.serialization.json.** {
+    kotlinx.serialization.KSerializer serializer(...);
+}
+-keep,includedescriptorclasses class com.example.aplikasiku.**$$serializer { *; }
+-keepclassmembers class com.example.aplikasiku.** {
+    *** Companion;
+}
+-keepclasseswithmembers class com.example.aplikasiku.** {
+    kotlinx.serialization.KSerializer serializer(...);
+}

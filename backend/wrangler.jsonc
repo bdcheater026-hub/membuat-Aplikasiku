@@ -1,0 +1,47 @@
+// =====================================================================
+// wrangler.jsonc
+// File konfigurasi Cloudflare Workers untuk backend APLIKASIKU.
+//
+// Kenapa SUPABASE_SECRET_KEY dan JWT_SECRET nggak ditulis di sini?
+// Karena file ini ikut di-push ke GitHub! Jadi kunci rahasia disimpan
+// terenkripsi di server Cloudflare (Worker Secrets), bukan di kode.
+// Yang boleh ditulis di "vars" cuma SUPABASE_URL karena itu bukan rahasia.
+// =====================================================================
+{
+  // Nama Worker di Cloudflare -> URL jadinya https://api-aplikasiku.rafli-tugas.workers.dev/
+  "name": "api-aplikasiku",
+
+  // File pintu masuk utama kode backend kita
+  "main": "src/worker.js",
+
+  // Versi kompatibilitas runtime Cloudflare Workers
+  "compatibility_date": "2026-12-29",
+
+  // Aktifkan subdomain publik *.workers.dev biar langsung bisa dipanggil HP Android
+  "workers_dev": true,
+
+  // Taruh eksekusi Worker dekat region database Supabase (London / eu-west-2) biar latency rendah
+  "placement": {
+    "region": "aws:eu-west-2"
+  },
+
+  // Variabel non-rahasia: alamat project Supabase APLIKASIKU
+  "vars": {
+    "SUPABASE_URL": "https://ozgomxaeinjfucsgviyo.supabase.co"
+  },
+
+  // Aktifkan logging & tracing di dashboard Cloudflare buat bantu debugging kalau ada error
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 1,
+    "logs": {
+      "enabled": true,
+      "invocation_logs": true,
+      "head_sampling_rate": 1
+    },
+    "traces": {
+      "enabled": true,
+      "head_sampling_rate": 0.1
+    }
+  }
+}

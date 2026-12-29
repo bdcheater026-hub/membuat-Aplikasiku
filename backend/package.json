@@ -1,0 +1,14 @@
+{
+  "name": "backend-aplikasiku-cloudflare",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Backend Serverless di Cloudflare Workers untuk APLIKASIKU (Database: Supabase).",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --ip 0.0.0.0 --port 8787",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4.14.0"
+  }
+}

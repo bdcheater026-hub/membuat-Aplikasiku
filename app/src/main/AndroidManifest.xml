@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  AndroidManifest.xml
+  Mendaftarkan izin aplikasi, konfigurasi keamanan jaringan, Activity utama,
+  serta BroadcastReceiver untuk pengingat notifikasi deadline.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- Izin akses internet untuk komunikasi dengan backend Cloudflare Workers -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- Izin notifikasi (Android 13+ / API 33+) untuk pengingat deadline 24 jam & 1 jam -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <!-- Izin kamera (diminta Just-in-Time hanya saat user memilih ambil foto profil dari kamera) -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature
+        android:name="android.hardware.camera"
+        android:required="false" />
+
+    <!-- allowBackup="false" supaya data/token lokal tidak bisa dicuri lewat ADB backup -->
+    <!-- networkSecurityConfig mewajibkan HTTPS untuk trafik produksi -->
+    <application
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:networkSecurityConfig="@xml/network_security_config"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.Aplikasiku">
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:theme="@style/Theme.Aplikasiku"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- Receiver lokal (exported="false" agar tidak bisa dipicu aplikasi luar) untuk alarm deadline -->
+        <receiver
+            android:name=".notification.DeadlineReminderReceiver"
+            android:exported="false" />
+    </application>
+
+</manifest>

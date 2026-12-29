@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  network_security_config.xml
+  Keamanan jaringan aplikasi:
+  - Secara global (production), koneksi WAJIB memakai HTTPS (cleartextTrafficPermitted="false")
+    supaya data login dan token tidak bisa disadap di jaringan Wi-Fi publik.
+  - Khusus saat testing lokal memakai `wrangler dev`, HTTP hanya diizinkan ke emulator (10.0.2.2) dan localhost.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="true">10.0.2.2</domain>
+        <domain includeSubdomains="true">127.0.0.1</domain>
+        <domain includeSubdomains="true">localhost</domain>
+    </domain-config>
+</network-security-config>
