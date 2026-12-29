@@ -165,8 +165,12 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         _uiState.update { it.copy(focusProfileSection = false) }
     }
 
-    private fun tampilkanPesan(pesan: String, isError: Boolean = false) {
+    fun tampilkanPesan(pesan: String, isError: Boolean = false) {
         _uiState.update { it.copy(snackbarMessage = pesan, isSnackbarError = isError) }
+    }
+
+    fun setNotificationPromptShown(shown: Boolean) {
+        viewModelScope.launch { settingsStore.setNotificationPromptShown(shown) }
     }
 
     // ==================== LOGIN, REGISTER & LOGOUT ====================

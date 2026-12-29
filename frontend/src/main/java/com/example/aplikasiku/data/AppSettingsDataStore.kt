@@ -30,7 +30,8 @@ data class AppSettings(
     val notificationsEnabled: Boolean = true,
     val reminder24hEnabled: Boolean = true,
     val reminder1hEnabled: Boolean = true,
-    val soundEnabled: Boolean = true
+    val soundEnabled: Boolean = true,
+    val notificationPromptShown: Boolean = false
 )
 
 class AppSettingsDataStore(context: Context) {
@@ -43,7 +44,8 @@ class AppSettingsDataStore(context: Context) {
             notificationsEnabled = prefs[KEY_NOTIF_ENABLED] ?: true,
             reminder24hEnabled = prefs[KEY_REMINDER_24H] ?: true,
             reminder1hEnabled = prefs[KEY_REMINDER_1H] ?: true,
-            soundEnabled = prefs[KEY_SOUND_ENABLED] ?: true
+            soundEnabled = prefs[KEY_SOUND_ENABLED] ?: true,
+            notificationPromptShown = prefs[KEY_NOTIF_PROMPT_SHOWN] ?: false
         )
     }
 
@@ -67,11 +69,16 @@ class AppSettingsDataStore(context: Context) {
         dataStore.edit { it[KEY_SOUND_ENABLED] = enabled }
     }
 
+    suspend fun setNotificationPromptShown(shown: Boolean) {
+        dataStore.edit { it[KEY_NOTIF_PROMPT_SHOWN] = shown }
+    }
+
     companion object {
         private val KEY_DARK_MODE = booleanPreferencesKey("dark_mode")
         private val KEY_NOTIF_ENABLED = booleanPreferencesKey("notifications_enabled")
         private val KEY_REMINDER_24H = booleanPreferencesKey("reminder_24h_enabled")
         private val KEY_REMINDER_1H = booleanPreferencesKey("reminder_1h_enabled")
         private val KEY_SOUND_ENABLED = booleanPreferencesKey("sound_enabled")
+        private val KEY_NOTIF_PROMPT_SHOWN = booleanPreferencesKey("notification_prompt_shown")
     }
 }

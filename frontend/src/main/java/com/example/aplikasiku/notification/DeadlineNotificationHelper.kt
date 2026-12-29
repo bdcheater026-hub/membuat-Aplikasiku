@@ -12,6 +12,7 @@ import android.content.pm.PackageManager
 import android.media.AudioAttributes
 import android.media.RingtoneManager
 import android.os.Build
+import android.provider.Settings
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -101,15 +102,34 @@ object DeadlineNotificationHelper {
         manager.createNotificationChannels(listOf(ch24Sound, ch24Silent, ch1Sound, ch1Silent))
     }
 
-    // Cek izin notifikasi runtime (wajib dicek di Android 13 / API 33 ke atas)
+    // Cek izin notifikasi runtime (Android 13+) sekaligus status notifikasi di pengaturan sistem HP
     fun hasNotificationPermission(context: Context): Boolean {
+        val systemEnabled = NotificationManagerCompat.from(context).areNotificationsEnabled()
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            ContextCompat.checkSelfPermission(
+            val runtimeGranted = ContextCompat.checkSelfPermission(
                 context,
                 Manifest.permission.POST_NOTIFICATIONS
             ) == PackageManager.PERMISSION_GRANTED
+            runtimeGranted && systemEnabled
         } else {
-            NotificationManagerCompat.from(context).areNotificationsEnabled()
+            systemEnabled
+        }
+    }
+
+    // Buka langsung halaman pengaturan Notifikasi khusus aplikasi APLIKASIKU di Setelan HP
+    fun openNotificationSettings(context: Context) {
+        val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+            putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        try {
+            context.startActivity(intent)
+        } catch (_: Exception) {
+            val fallback = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                data = android.net.Uri.fromParts("package", context.packageName, null)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(fallback)
         }
     }
 

@@ -152,17 +152,33 @@ private fun MainDashboardShell(
     var showProfileDialog by remember { mutableStateOf(false) }
     var showNotifDialog by remember { mutableStateOf(false) }
     var showLogoutDialog by remember { mutableStateOf(false) }
+    var showNotifPermissionRationale by remember { mutableStateOf(false) }
 
-    // Minta izin notifikasi sekali pada Android 13+ supaya pengingat deadline bisa muncul di HP
+    // Launcher izin notifikasi resmi Android 13+ (POST_NOTIFICATIONS)
     val notifPermLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
-    ) { }
+    ) { granted ->
+        val aktif = granted || DeadlineNotificationHelper.hasNotificationPermission(context)
+        viewModel.setNotificationPromptShown(true)
+        viewModel.setNotificationsEnabled(aktif)
+        if (aktif) {
+            viewModel.tampilkanPesan("Izin notifikasi diaktifkan! Pengingat deadline siap bekerja.")
+        } else {
+            viewModel.tampilkanPesan(
+                "Izin notifikasi ditolak. Anda dapat mengaktifkannya kapan saja di menu Pengaturan.",
+                isError = true
+            )
+        }
+    }
 
-    LaunchedEffect(Unit) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            !DeadlineNotificationHelper.hasNotificationPermission(context)
-        ) {
-            notifPermLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+    // Tampilkan dialog permintaan izin notifikasi terlebih dahulu (Just-in-Time Rationale)
+    // saat pertama kali masuk Dashboard atau jika izin notifikasi belum diberikan
+    LaunchedEffect(uiState.settings.notificationPromptShown) {
+        val hasPerm = DeadlineNotificationHelper.hasNotificationPermission(context)
+        if (!uiState.settings.notificationPromptShown || !hasPerm) {
+            if (!uiState.settings.notificationPromptShown) {
+                showNotifPermissionRationale = true
+            }
         }
     }
 
@@ -380,6 +396,7 @@ private fun MainDashboardShell(
                         onToggleReminder1h = viewModel::setReminder1hEnabled,
                         onToggleSound = viewModel::setSoundEnabled,
                         onTestNotification = viewModel::kirimTesNotifikasi,
+                        onShowFeedback = viewModel::tampilkanPesan,
                         onSaveProfile = viewModel::simpanProfil,
                         onSavePhoto = viewModel::simpanFotoProfil,
                         onChangePassword = viewModel::gantiPassword,
@@ -442,6 +459,62 @@ private fun MainDashboardShell(
             onOpenSettings = {
                 showNotifDialog = false
                 viewModel.pilihMenu(MenuNavigasi.PENGATURAN)
+            }
+        )
+    }
+
+    // Dialog permintaan izin notifikasi pertama kali (penjelasan sebelum popup sistem Android)
+    if (showNotifPermissionRationale) {
+        AlertDialog(
+            onDismissRequest = {
+                showNotifPermissionRationale = false
+                viewModel.setNotificationPromptShown(true)
+            },
+            icon = { Icon(Icons.Rounded.Notifications, contentDescription = null, tint = BluePrimary) },
+            title = { Text("Izinkan Notifikasi Deadline?") },
+            text = {
+                Text(
+                    "APLIKASIKU membutuhkan izin notifikasi untuk mengirimkan pengingat otomatis " +
+                        "saat deadline tugas Anda kurang dari 24 jam dan prioritas tinggi saat kurang dari 1 jam."
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showNotifPermissionRationale = false
+                        viewModel.setNotificationPromptShown(true)
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                            if (DeadlineNotificationHelper.hasNotificationPermission(context)) {
+                                viewModel.setNotificationsEnabled(true)
+                                viewModel.tampilkanPesan("Izin notifikasi sudah aktif.")
+                            } else {
+                                // Memicu dialog izin resmi sistem Android (POST_NOTIFICATIONS)
+                                notifPermLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                            }
+                        } else {
+                            if (DeadlineNotificationHelper.hasNotificationPermission(context)) {
+                                viewModel.setNotificationsEnabled(true)
+                                viewModel.tampilkanPesan("Notifikasi pengingat deadline diaktifkan.")
+                            } else {
+                                DeadlineNotificationHelper.openNotificationSettings(context)
+                            }
+                        }
+                    }
+                ) {
+                    Text("Izinkan", color = BluePrimary, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        showNotifPermissionRationale = false
+                        viewModel.setNotificationPromptShown(true)
+                        viewModel.setNotificationsEnabled(false)
+                        viewModel.tampilkanPesan("Notifikasi dinonaktifkan. Anda bisa mengaktifkannya di Pengaturan.")
+                    }
+                ) {
+                    Text("Jangan Izinkan")
+                }
             }
         )
     }

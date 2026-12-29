@@ -1,11 +1,8 @@
 package com.example.aplikasiku.ui.screens
 
 import android.Manifest
-import android.content.Intent
 import android.content.pm.PackageManager
-import android.net.Uri
 import android.os.Build
-import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -38,6 +35,7 @@ import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
@@ -49,7 +47,9 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -67,6 +67,9 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.aplikasiku.data.AppSettings
 import com.example.aplikasiku.data.UserProfile
 import com.example.aplikasiku.notification.DeadlineNotificationHelper
@@ -101,23 +104,48 @@ fun PengaturanScreen(
     onToggleReminder1h: (Boolean) -> Unit,
     onToggleSound: (Boolean) -> Unit,
     onTestNotification: () -> Unit,
+    onShowFeedback: (String, Boolean) -> Unit,
     onSaveProfile: (nama: String, username: String, email: String) -> Unit,
     onSavePhoto: (fotoBase64: String) -> Unit,
     onChangePassword: (lama: String, baru: String, konfirmasi: String, onDone: () -> Unit) -> Unit,
     onToggleDarkMode: (Boolean) -> Unit
 ) {
     val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
     val listState = rememberLazyListState()
 
     var hasNotifPerm by remember {
         mutableStateOf(DeadlineNotificationHelper.hasNotificationPermission(context))
     }
+    var showNotifPermDialog by remember { mutableStateOf(false) }
 
-    // Launcher izin notifikasi runtime untuk Android 13+
+    // Perbarui status izin notifikasi secara otomatis setiap kali user kembali dari Setelan HP
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                hasNotifPerm = DeadlineNotificationHelper.hasNotificationPermission(context)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    // Launcher izin notifikasi runtime resmi untuk Android 13+ (POST_NOTIFICATIONS)
     val notifPermLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) { granted ->
-        hasNotifPerm = granted || DeadlineNotificationHelper.hasNotificationPermission(context)
+        val aktif = granted || DeadlineNotificationHelper.hasNotificationPermission(context)
+        hasNotifPerm = aktif
+        if (aktif) {
+            onToggleNotifications(true)
+            onShowFeedback("Izin notifikasi berhasil diberikan!", false)
+        } else {
+            onToggleNotifications(false)
+            onShowFeedback(
+                "Izin notifikasi ditolak. Silakan aktifkan melalui tombol Izin HP jika ingin pengingat deadline.",
+                true
+            )
+        }
     }
 
     // Launcher pilih foto dari Galeri menggunakan Android Photo Picker (aman tanpa butuh izin storage luas)
@@ -193,8 +221,20 @@ fun PengaturanScreen(
                 SettingsSwitchRow(
                     title = "Aktifkan Notifikasi",
                     subtitle = "Nyalakan atau matikan seluruh pengingat deadline",
-                    checked = settings.notificationsEnabled,
-                    onCheckedChange = onToggleNotifications
+                    checked = settings.notificationsEnabled && hasNotifPerm,
+                    onCheckedChange = { wantEnable ->
+                        if (wantEnable) {
+                            if (DeadlineNotificationHelper.hasNotificationPermission(context)) {
+                                hasNotifPerm = true
+                                onToggleNotifications(true)
+                            } else {
+                                // Minta izin notifikasi dulu sebelum mengaktifkan switch
+                                showNotifPermDialog = true
+                            }
+                        } else {
+                            onToggleNotifications(false)
+                        }
+                    }
                 )
                 HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
                 SettingsSwitchRow(
@@ -244,28 +284,28 @@ fun PengaturanScreen(
                         }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        if (!hasNotifPerm && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        if (!hasNotifPerm) {
                             Button(
-                                onClick = { notifPermLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) },
+                                onClick = { showNotifPermDialog = true },
                                 shape = RoundedCornerShape(10.dp)
                             ) {
-                                Text("Izinkan")
-                            }
-                        } else {
-                            OutlinedButton(
-                                onClick = {
-                                    val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                                        data = Uri.fromParts("package", context.packageName, null)
-                                    }
-                                    context.startActivity(intent)
-                                },
-                                shape = RoundedCornerShape(10.dp)
-                            ) {
-                                Text("Izin HP")
+                                Text("Minta Izin")
                             }
                         }
                         OutlinedButton(
-                            onClick = onTestNotification,
+                            onClick = { DeadlineNotificationHelper.openNotificationSettings(context) },
+                            shape = RoundedCornerShape(10.dp)
+                        ) {
+                            Text("Izin HP")
+                        }
+                        OutlinedButton(
+                            onClick = {
+                                if (DeadlineNotificationHelper.hasNotificationPermission(context)) {
+                                    onTestNotification()
+                                } else {
+                                    showNotifPermDialog = true
+                                }
+                            },
                             shape = RoundedCornerShape(10.dp)
                         ) {
                             Text("Tes")
@@ -477,6 +517,40 @@ fun PengaturanScreen(
         }
 
         item { Spacer(Modifier.height(16.dp)) }
+    }
+
+    // Dialog penjelasan & permintaan izin notifikasi Just-in-Time di halaman Pengaturan
+    if (showNotifPermDialog) {
+        AlertDialog(
+            onDismissRequest = { showNotifPermDialog = false },
+            icon = { Icon(Icons.Rounded.Notifications, contentDescription = null, tint = BluePrimary) },
+            title = { Text("Izin Notifikasi Diperlukan") },
+            text = {
+                Text(
+                    "Untuk menerima pengingat deadline 24 jam dan 1 jam sebelumnya, izinkan " +
+                        "APLIKASIKU menampilkan notifikasi di perangkat Anda."
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showNotifPermDialog = false
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                            notifPermLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        } else {
+                            DeadlineNotificationHelper.openNotificationSettings(context)
+                        }
+                    }
+                ) {
+                    Text("Izinkan", color = BluePrimary, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showNotifPermDialog = false }) {
+                    Text("Batal")
+                }
+            }
+        )
     }
 }
 
