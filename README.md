@@ -1,3 +1,6 @@
+BISMMILAH AEROX
+
+
 # APLIKASIKU — Aplikasi Produktivitas, Keuangan & Pengingat Deadline
 
 Proyek Android Studio ini memisahkan **Frontend (modul Android `:frontend`)** dan **Backend (`backend/`)** ke dalam dua folder sendiri yang rapi sehingga langsung bisa dibuka & dijalankan di Android Studio tanpa ribet, sekaligus sangat mudah dijelaskan saat presentasi ke dosen:
@@ -60,3 +63,7 @@ aplikasiku/
    ```
 3. Klik **Sync Project with Gradle Files**, lalu tekan tombol **Run** (`frontend`) pada Emulator atau smartphone Android.
 4. Di panel kiri Android Studio (mode tampilan **Project**), Anda bisa langsung menunjukkan folder **`frontend/`** dan **`backend/`** secara terpisah ke dosen.
+
+---
+
+> Catatan test kolaborasi Git: branch `test-remote-readme` dibuat untuk menguji koneksi remote dan alur kerja Git.
