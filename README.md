@@ -1,3 +1,6 @@
+BISMMILAH AEROX
+
+
 # APLIKASIKU — Aplikasi Produktivitas, Keuangan & Pengingat Deadline
 
 Proyek Android Studio ini memisahkan **Frontend (modul Android `:frontend`)** dan **Backend (`backend/`)** ke dalam dua folder sendiri yang rapi sehingga langsung bisa dibuka & dijalankan di Android Studio tanpa ribet, sekaligus sangat mudah dijelaskan saat presentasi ke dosen:
