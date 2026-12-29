@@ -1,108 +1,59 @@
-# APLIKASIKU — Aplikasi Produktivitas, Keuangan & Pengingat Deadline (Android + Cloudflare Workers + Supabase)
+# APLIKASIKU — Aplikasi Produktivitas, Keuangan & Pengingat Deadline
 
-**APLIKASIKU** adalah aplikasi produktivitas pribadi berbasis Android (**Kotlin + Jetpack Compose + Material 3**) untuk mengelola aktivitas harian, mencatat pemasukan dan pengeluaran dalam Rupiah (IDR), serta memantau deadline tugas dengan sistem pengingat notifikasi otomatis.
+Repository ini dipisahkan secara rapi menjadi **2 folder utama** agar arsitektur **Frontend (Android)** dan **Backend (Cloudflare Workers + Supabase)** jelas, terpisah, dan mudah dijelaskan saat presentasi:
 
-Backend dibangun secara serverless menggunakan **Cloudflare Workers** yang terhubung ke database PostgreSQL **Supabase** dengan arsitektur keamanan berlapis (*Defense in Depth*).
+```text
+membuat-Aplikasiku/
+├── frontend/     -> Aplikasi Android (Kotlin + Jetpack Compose + Material 3)
+├── backend/      -> Server API Serverless (Cloudflare Workers + Skema SQL Supabase)
+└── README.md     -> Ringkasan arsitektur & panduan menjalankan proyek
+```
 
 - **Backend Live API**: `https://api-aplikasiku.rafli-tugas.workers.dev/api`
-- **Database**: Supabase PostgreSQL (RLS aktif di seluruh tabel)
+- **Panduan detail Frontend**: lihat [frontend/README.md](frontend/README.md)
+- **Panduan detail Backend**: lihat [backend/README.md](backend/README.md)
 
 ---
 
-## Arsitektur Sistem (3 Lapis Keamanan)
-
-Aplikasi tidak pernah mengakses database Supabase secara langsung dari APK Android agar kunci rahasia tidak bocor walau APK di-decompile:
+## Alur Komunikasi Frontend ↔ Backend ↔ Database
 
 ```text
-Aplikasi Android (Kotlin + Jetpack Compose + MVVM)
-   |  - URL API dibaca dari local.properties -> BuildConfig.API_BASE_URL
-   |  - Token sesi disimpan di EncryptedSharedPreferences (AES-256 + Android Keystore)
-   |  - Opsi Remember Me (persisten terenkripsi vs sesi memori sementara)
-   |  - Header Authorization: Bearer <access_token> via AuthInterceptor
-   |  - Auto-refresh token saat HTTP 401 via TokenAuthenticator
-   |  - Wajib HTTPS (network_security_config.xml) & allowBackup="false"
-   v
-Backend Serverless Cloudflare Workers (backend/src/worker.js)
-   |  - SUPABASE_SECRET_KEY & JWT_SECRET tersimpan sebagai Worker Encrypted Secrets
-   |  - Hashing Password: PBKDF2-HMAC-SHA256 (100.000 iterasi + 16-byte Random Salt + timingSafeEqual)
-   |  - Autentikasi JWT HS256 (Access Token 15 menit + Refresh Token 7 hari dengan rotasi)
-   |  - Anti-IDOR: Setiap query CRUD memverifikasi kepemilikan pengguna_id
-   v
-Database PostgreSQL Supabase (backend/supabase/schema.sql)
-   - 5 tabel berelasi: pengguna, sesi_refresh, catatan_harian, pemasukan, pengeluaran
-   - Row Level Security (RLS) aktif di semua tabel
+[ frontend/ — Aplikasi Android (HP / Emulator) ]
+   |  - Tampilan Modern Biru-Putih-Abu (Light & Dark Mode)
+   |  - Menyimpan JWT Token di EncryptedSharedPreferences (AES-256 + Keystore)
+   |  - Auto-sisip Bearer Token (AuthInterceptor) & Auto-Refresh (TokenAuthenticator)
+   |  - Notifikasi Deadline lokal (< 24 Jam & < 1 Jam) via AlarmManager
+   |  - Komunikasi wajib HTTPS (network_security_config.xml)
+   v  (REST API JSON via HTTPS)
+[ backend/ — Cloudflare Workers (api-aplikasiku) ]
+   |  - API Gateway aman: kunci Supabase & JWT disimpan di Worker Secrets (tidak ada di APK)
+   |  - Hashing Password PBKDF2-HMAC-SHA256 (100.000 iterasi + Random Salt + timingSafeEqual)
+   |  - Penerbitan & verifikasi JWT HS256 (Access Token 15m + Refresh Token 7h rotasi)
+   |  - Validasi kepemilikan data (Anti-IDOR) di setiap endpoint CRUD
+   v  (PostgREST + Secret Key di server)
+[ Database PostgreSQL — Supabase ]
+   - 5 tabel: pengguna, sesi_refresh, catatan_harian, pemasukan, pengeluaran
+   - Row Level Security (RLS) aktif di seluruh tabel
 ```
 
 ---
 
-## Fitur Utama
+## Ringkasan Pembagian Tugas
 
-1. **Halaman Login & Register (`AuthScreens.kt`)**
-   - Login memakai email atau username + password dengan tombol tampil/sembunyikan password.
-   - Fitur **Remember Me** agar pengguna tetap login saat aplikasi dibuka kembali.
-   - Register (nama lengkap, email, username, password, konfirmasi password) lengkap dengan validasi format & pengecekan duplikasi akun.
-
-2. **Beranda / Dashboard dengan Sidebar Kiri (`MainAppShell.kt` & `DashboardScreen.kt`)**
-   - Layout sidebar di sebelah kiri (*ModalNavigationDrawer* pada smartphone & *PermanentNavigationDrawer* pada layar lebar) dengan menu: **Beranda**, **Catatan Harian**, **Catatan Pemasukan**, **Catatan Pengeluaran**, **Pengaturan**, dan **Logout**.
-   - Header atas: logo & nama **APLIKASIKU**, sapaan berdasarkan nama profil, hari & tanggal saat ini, ikon notifikasi dengan badge deadline mendesak, serta foto profil di pojok kanan atas (menu **Lihat Profil**, **Edit Profil**, **Pengaturan**, **Logout**).
-   - Ringkasan jumlah catatan harian, tugas selesai, belum selesai, total pemasukan bulan ini, total pengeluaran bulan ini, saldo/selisih, **grafik perbandingan pemasukan & pengeluaran**, serta **daftar deadline terdekat**.
-
-3. **Catatan Harian & Notifikasi Deadline (`CatatanHarianScreen.kt` & `DeadlineNotificationHelper.kt`)**
-   - Tambah, edit, hapus, cari, filter status, input tanggal pembuatan, serta deadline tanggal & jam.
-   - Checkbox untuk menandai tugas selesai; status otomatis berubah menjadi **Belum Selesai**, **Selesai**, atau **Terlambat**.
-   - Pengingat otomatis Android (`AlarmManager` + `NotificationChannel`): pengingat **< 24 jam**, notifikasi prioritas tinggi **< 1 jam**, dan otomatis berhenti bila tugas dicentang selesai.
-
-4. **Catatan Pemasukan & Pengeluaran (`KeuanganScreen.kt`)**
-   - Pencatatan nominal Rupiah (IDR), kategori (termasuk seluruh kategori pengeluaran: *Makanan dan Minuman, Transportasi, Pendidikan, Belanja, Hiburan, Kebutuhan Harian, Lainnya*), tanggal, jam, dan keterangan tambahan.
-   - Ringkasan total **Harian**, **Mingguan**, dan **Bulanan** serta fitur Edit & Hapus.
-
-5. **Pengaturan & Profil Pengguna (`PengaturanScreen.kt`)**
-   - **A. Pengaturan Notifikasi**: aktif/nonaktif notifikasi, pengingat 24 jam, pengingat 1 jam, suara notifikasi, izin notifikasi perangkat (`POST_NOTIFICATIONS`), dan tombol uji notifikasi.
-   - **B. Pengaturan Profil**: unggah foto profil dari **Galeri** atau **Kamera** (dikompres JPEG Base64 ke Supabase), ubah nama lengkap, username, email, dan ubah password.
-   - **C. Pengaturan Tampilan**: pilihan **Light Mode** (biru-putih-abu) dan **Dark Mode** yang tersimpan di DataStore Preferences.
+| Bagian | Folder | Teknologi | Tanggung Jawab Utama |
+| :--- | :--- | :--- | :--- |
+| **Frontend** | `frontend/` | Kotlin, Jetpack Compose, Material 3, Retrofit, OkHttp, DataStore, EncryptedSharedPreferences | Tampilan UI (Login, Register, Dashboard + Sidebar, Catatan Harian, Pemasukan, Pengeluaran, Pengaturan), validasi form, grafik keuangan, penyimpanan token aman, & notifikasi deadline. |
+| **Backend** | `backend/` | Cloudflare Workers (JavaScript ES Module), Web Crypto API, Supabase PostgreSQL | Autentikasi & hashing password PBKDF2, penerbitan/rotasi JWT, validasi Anti-IDOR, penyimpanan foto profil Base64, dan akses aman ke database Supabase ber-RLS. |
 
 ---
 
-## Struktur Folder Proyek
+## Cara Membuka Proyek di Android Studio
 
-```text
-aplikasiku/
-├── app/src/main/java/com/example/aplikasiku/
-│   ├── MainActivity.kt                        # Entry point aplikasi
-│   ├── security/TokenManager.kt               # Penyimpanan token AES-256 + Keystore & Remember Me
-│   ├── data/
-│   │   ├── ApiConfig.kt                       # Pembacaan API_BASE_URL dari BuildConfig
-│   │   ├── Models.kt                          # Data class DTO (@Serializable)
-│   │   ├── ApiService.kt                      # Daftar endpoint Retrofit
-│   │   ├── AuthInterceptor.kt                 # Penyisip otomatis header Authorization Bearer
-│   │   ├── TokenAuthenticator.kt              # Auto-refresh Access Token saat HTTP 401
-│   │   ├── RetrofitClient.kt                  # Konfigurasi OkHttp + Retrofit
-│   │   ├── AppSettingsDataStore.kt            # Simpan tema Light/Dark & preferensi notifikasi
-│   │   └── AppRepository.kt                   # Jembatan ViewModel <-> API + error handling aman
-│   ├── notification/DeadlineNotificationHelper.kt # AlarmManager, NotificationChannel & Receiver
-│   ├── util/
-│   │   ├── Formatters.kt                      # Format Rupiah, tanggal Indonesia, & status deadline
-│   │   └── FotoHelper.kt                      # Kompresi JPEG & konversi Base64 foto profil
-│   └── ui/
-│       ├── AppViewModel.kt                    # State management MVVM (StateFlow)
-│       ├── MainAppShell.kt                    # Kerangka Dashboard + Sidebar kiri + TopAppBar
-│       ├── theme/                             # Color.kt, Theme.kt, Type.kt (Light & Dark Mode)
-│       ├── components/CommonComponents.kt     # Logo, Avatar, Grafik Canvas, Picker, & Dialog
-│       └── screens/                           # AuthScreens, Dashboard, CatatanHarian, Keuangan, Pengaturan
-└── backend/
-    ├── src/worker.js                          # Kode API Cloudflare Workers
-    ├── wrangler.jsonc                         # Konfigurasi Cloudflare Workers
-    └── supabase/schema.sql                    # Skema 5 tabel PostgreSQL + RLS
-```
-
----
-
-## Cara Menjalankan di Android Studio
-
-1. Clone repository ini lalu buka folder proyek di **Android Studio**.
-2. Pastikan file `local.properties` memiliki baris SDK dan URL backend:
+1. Buka **Android Studio** → klik **File → Open**.
+2. Pilih folder **`frontend/`** (bukan folder root) supaya Gradle langsung mengenali proyek Android.
+3. Pastikan file `frontend/local.properties` berisi path Android SDK dan alamat backend:
    ```properties
    sdk.dir=C\:\\Users\\<NamaUser>\\AppData\\Local\\Android\\Sdk
    API_BASE_URL=https://api-aplikasiku.rafli-tugas.workers.dev/
    ```
-3. Klik **Sync Project with Gradle Files**, lalu tekan **Run** pada Emulator atau smartphone Android (Android 11+ / `minSdk = 30`).
+4. Klik **Sync Project with Gradle Files**, lalu tekan **Run** pada Emulator atau smartphone Android.
