@@ -1,4 +1,6 @@
 *.iml
+*.pdf
+docs/
 .DS_Store
 **/.gradle/
 **/.kotlin/
