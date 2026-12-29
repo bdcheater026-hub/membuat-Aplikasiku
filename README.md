@@ -1,24 +1,27 @@
 # APLIKASIKU — Aplikasi Produktivitas, Keuangan & Pengingat Deadline
 
-Repository ini dipisahkan secara rapi menjadi **2 folder utama** agar arsitektur **Frontend (Android)** dan **Backend (Cloudflare Workers + Supabase)** jelas, terpisah, dan mudah dijelaskan saat presentasi:
+Proyek Android Studio ini memisahkan **Frontend (modul Android `:frontend`)** dan **Backend (`backend/`)** ke dalam dua folder sendiri yang rapi sehingga langsung bisa dibuka & dijalankan di Android Studio tanpa ribet, sekaligus sangat mudah dijelaskan saat presentasi ke dosen:
 
 ```text
-membuat-Aplikasiku/
-├── frontend/     -> Aplikasi Android (Kotlin + Jetpack Compose + Material 3)
-├── backend/      -> Server API Serverless (Cloudflare Workers + Skema SQL Supabase)
-└── README.md     -> Ringkasan arsitektur & panduan menjalankan proyek
+aplikasiku/
+├── frontend/             -> Modul Android (Kotlin + Jetpack Compose + Material 3)
+├── backend/              -> Server API Serverless (Cloudflare Workers + Skema SQL Supabase)
+├── gradle/               -> Wrapper & Version Catalog (libs.versions.toml)
+├── build.gradle.kts      -> Konfigurasi plugin Gradle root
+├── settings.gradle.kts   -> Mendaftarkan modul Android `:frontend`
+└── README.md             -> Ringkasan arsitektur & panduan menjalankan proyek
 ```
 
 - **Backend Live API**: `https://api-aplikasiku.rafli-tugas.workers.dev/api`
-- **Panduan detail Frontend**: lihat [frontend/README.md](frontend/README.md)
-- **Panduan detail Backend**: lihat [backend/README.md](backend/README.md)
+- **Detail Frontend**: lihat [frontend/README.md](frontend/README.md)
+- **Detail Backend**: lihat [backend/README.md](backend/README.md)
 
 ---
 
 ## Alur Komunikasi Frontend ↔ Backend ↔ Database
 
 ```text
-[ frontend/ — Aplikasi Android (HP / Emulator) ]
+[ frontend/ — Modul Android di Android Studio (HP / Emulator) ]
    |  - Tampilan Modern Biru-Putih-Abu (Light & Dark Mode)
    |  - Menyimpan JWT Token di EncryptedSharedPreferences (AES-256 + Keystore)
    |  - Auto-sisip Bearer Token (AuthInterceptor) & Auto-Refresh (TokenAuthenticator)
@@ -38,7 +41,7 @@ membuat-Aplikasiku/
 
 ---
 
-## Ringkasan Pembagian Tugas
+## Ringkasan Pembagian Frontend vs Backend
 
 | Bagian | Folder | Teknologi | Tanggung Jawab Utama |
 | :--- | :--- | :--- | :--- |
@@ -47,13 +50,13 @@ membuat-Aplikasiku/
 
 ---
 
-## Cara Membuka Proyek di Android Studio
+## Cara Menjalankan di Android Studio
 
-1. Buka **Android Studio** → klik **File → Open**.
-2. Pilih folder **`frontend/`** (bukan folder root) supaya Gradle langsung mengenali proyek Android.
-3. Pastikan file `frontend/local.properties` berisi path Android SDK dan alamat backend:
+1. Clone repository ini lalu buka langsung folder proyek **`aplikasiku/`** di **Android Studio**.
+2. Pastikan file `local.properties` di root proyek berisi path Android SDK dan alamat backend:
    ```properties
    sdk.dir=C\:\\Users\\<NamaUser>\\AppData\\Local\\Android\\Sdk
    API_BASE_URL=https://api-aplikasiku.rafli-tugas.workers.dev/
    ```
-4. Klik **Sync Project with Gradle Files**, lalu tekan **Run** pada Emulator atau smartphone Android.
+3. Klik **Sync Project with Gradle Files**, lalu tekan tombol **Run** (`frontend`) pada Emulator atau smartphone Android.
+4. Di panel kiri Android Studio (mode tampilan **Project**), Anda bisa langsung menunjukkan folder **`frontend/`** dan **`backend/`** secara terpisah ke dosen.
