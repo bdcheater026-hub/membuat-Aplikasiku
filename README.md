@@ -60,3 +60,7 @@ aplikasiku/
    ```
 3. Klik **Sync Project with Gradle Files**, lalu tekan tombol **Run** (`frontend`) pada Emulator atau smartphone Android.
 4. Di panel kiri Android Studio (mode tampilan **Project**), Anda bisa langsung menunjukkan folder **`frontend/`** dan **`backend/`** secara terpisah ke dosen.
+
+---
+
+> Catatan test kolaborasi Git: branch `test-remote-readme` dibuat untuk menguji koneksi remote dan alur kerja Git.
